@@ -1,0 +1,40 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "Admin auth, department, designation, and employee API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:cluster": "pm2 start ecosystem.config.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/customer.test.js && node tests/order.test.js && node tests/catalog.test.js && node tests/warehouse.test.js && node tests/apiKey.test.js && node tests/content.test.js",
+    "test:orders": "node tests/order.test.js"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^1.41.4",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "express-validator": "^7.3.2",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.9.4",
+    "multer": "^2.5.0",
+    "multer-storage-cloudinary": "^4.0.0",
+    "razorpay": "^2.9.9",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.10",
+    "semver": "^7.8.6"
+  }
+}
