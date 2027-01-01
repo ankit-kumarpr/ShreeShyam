@@ -1,0 +1,73 @@
+const raw = await sharp(`${SRC}/b36.png`).ensureAlpha().resize(1024, 736, { fit: 'fill' }).modulate({ brightness: 1.15, saturation: 1.0, hue: 8 }).png().toBuffer();
+const SQ = 560;
+const squash = (b) => sharp(b).resize(1024, SQ, { fit: 'fill' }).png().toBuffer();
+const mask = async (d) => squash(await sharp(raw).composite([{ input: Buffer.from(`<svg width="1024" height="736"><path d="${d}" fill="#fff"/></svg>`), blend: 'dest-in' }]).png().toBuffer());
+const back = await squash(raw);
+const front = await mask('M120 290 Q300 340 470 322 Q560 314 620 304 Q780 294 900 266 L1024 266 L1024 736 L0 736 L0 290 Z');
+const handle = await mask('M585 150 L640 140 L660 250 L690 320 L600 330 L590 260 Z');
+const OY = 380;
+const B = (input) => ({ input, left: 0, top: OY, noShadow: true });
+// y relative to rim line (~235 in squashed space)
+const at = (n, x, y, w, o = {}) => [n, { x, y: y + OY + 235, w, ...o }];
+const save = async (name, items, extra) => {
+  const img = await compose(1024, 1000, [B(back), ...items, B(front), B(handle), ...extra]);
+  await sharp(img).resize(960, 960, { fit: 'inside' }).webp({ quality: 80 }).toFile(`${OUT}/banners/${name}.webp`);
+};
+
+await save('basket', [
+  at('Baguette', 360, -230, 420, { r: -40 }),
+  at('Spinach', 770, -190, 340, { r: 25, flip: true }),
+  at('Carrots', 640, -250, 380, { r: 65 }),
+  at('Lettuce', 290, -130, 340),
+  at('Broccoli', 500, -200, 300, { r: -10 }),
+  at('Red_Pepper', 740, -110, 250, { r: 15 }),
+  at('Orange', 400, -110, 270),
+  at('apple', 590, -120, 190, { r: 5 }),
+  at('Banana', 260, -50, 270, { r: -20 }),
+  at('Tomato', 400, -30, 180),
+  at('Lemon', 700, -40, 220),
+  at('apple', 520, -30, 170, { r: -12, flip: true }),
+], [at('apple', 260, 250, 160, { r: -10 }), at('Tomato', 800, 240, 160, { r: 10 }), at('Basil', 880, 290, 160, { r: 20 })]);
+
+await save('dairy', [
+  at('Baguette', 340, -230, 440, { r: -42 }),
+  at('Milk', 740, -220, 460, { r: 8 }),
+  at('Orange_Juice', 520, -220, 440, { r: -4 }),
+  at('Basil', 250, -110, 260),
+  at('Strawberries', 640, -130, 200),
+  at('Bread', 330, -40, 330, { r: -6 }),
+  at('Cheese', 560, -40, 290, { r: -8 }),
+  at('butter2', 760, -60, 230, { r: 8 }),
+], [at('Orange', 260, 250, 210), at('Strawberries', 810, 250, 180)]);
+
+await save('snacks', [
+  at('chips2', 350, -200, 420, { r: -12 }),
+  at('Orange_Juice', 540, -230, 460, { r: 3 }),
+  at('Toffee_Popcorn', 730, -180, 380, { r: 14 }),
+  at('Digestive_Biscuits', 370, -40, 340, { r: -6 }),
+  at('Strawberries', 580, -50, 200),
+  at('Orange', 740, -60, 230),
+], [at('Lemon', 260, 260, 190), at('Kiwi', 810, 260, 180)]);
+
+await save('pantry', [
+  at('Olive_Oil', 370, -230, 460, { r: -10 }),
+  at('Coriander', 560, -220, 360, { r: -70 }),
+  at('Oil', 730, -200, 400, { r: 10 }),
+  at('Honey', 540, -110, 260),
+  at('rice2', 330, -50, 290),
+  at('Red_Onions', 650, -50, 180),
+  at('Potatoes', 770, -60, 220),
+], [at('Tomato', 260, 260, 160), at('Coriander', 820, 270, 220)]);
+
+const care = await compose(800, 700, [
+  ['Basil', { x: 260, y: 220, w: 320, r: -20 }],
+  ['shampoo', { x: 420, y: 320, w: 540 }],
+  ['soap', { x: 300, y: 500, w: 320 }],
+  ['Lemon', { x: 590, y: 520, w: 210 }],
+]);
+await sharp(care).resize(800, 800, { fit: 'inside' }).webp({ quality: 80 }).toFile(`${OUT}/banners/care.webp`);
+
+const prev = [];
+const names = ['basket', 'dairy', 'snacks', 'pantry'];
+for (let i = 0; i < names.length; i++) prev.push({ input: await sharp(`${OUT}/banners/${names[i]}.webp`).resize(400, 400, { fit: 'contain', background: '#00000000' }).toBuffer(), left: (i % 4) * 400, top: 0 });
+await sharp({ create: { width: 1600, height: 400, channels: 3, background: '#e3f1cc' } }).composite(prev).png().toFile(`${SRC}/preview.png`);

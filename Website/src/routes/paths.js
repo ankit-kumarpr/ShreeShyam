@@ -1,0 +1,31 @@
+import { productPath } from "@/utils/catalog";
+
+// Central map of every storefront URL. The matching files live in src/app.
+export const ROUTES = {
+  home: "/",
+  shop: "/shop",
+  category: (slug) => `/category/${slug}`,
+  product: (product) => `/product/${productPath(product)}`,
+  cart: "/cart",
+  checkout: "/checkout",
+  orderSuccess: (id) => `/order-success?id=${encodeURIComponent(id)}`,
+  login: "/login",
+  loginThen: (next) => `/login?next=${encodeURIComponent(next)}`,
+  register: "/register",
+  setPassword: "/set-password",
+  account: "/account",
+  accountTab: (tab) => `/account?tab=${tab}`,
+  orders: "/account/orders",
+  order: (id) => `/account/orders/${id}`,
+  wishlist: "/wishlist",
+  offers: "/offers",
+  search: "/search",
+  searchFor: (q) => `/search?q=${encodeURIComponent(q)}`,
+  about: "/about",
+  contact: "/contact",
+  faq: "/faq",
+  privacy: "/privacy-policy",
+  terms: "/terms",
+  refund: "/refund-policy",
+  shipping: "/shipping-policy",
+};
