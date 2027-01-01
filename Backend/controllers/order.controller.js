@@ -1,17 +1,18 @@
 const Order = require("../models/Order");
 const orders = require("../services/order.service");
 const { handle, ok } = require("../utils/apiError");
+const { platformOf } = require("../constants/platform");
 const { parsePagination } = require("../utils/catalogHelpers");
 
 const view = ({ order, payment }) => orders.serializeOrder(order, payment);
 
 const preview = handle(async (req, res) => {
-    ok(res, "Checkout summary", await orders.previewCheckout(req.customer, req.body?.couponCode, req.body?.addressId));
+    ok(res, "Checkout summary", await orders.previewCheckout(req.customer, req.body?.couponCode, req.body?.addressId, platformOf(req)));
 });
 
 const checkout = handle(async (req, res) => {
     const { addressId, paymentMethod, couponCode, idempotencyKey, expectedGrandTotal } = req.body;
-    const result = await orders.createCheckout(req.customer, { addressId, paymentMethod, couponCode, idempotencyKey, expectedGrandTotal });
+    const result = await orders.createCheckout(req.customer, { addressId, paymentMethod, couponCode, idempotencyKey, expectedGrandTotal, platform: platformOf(req) });
     const message = result.order.paymentMethod === "COD" ? "Order placed" : "Payment initiated";
     ok(res, message, result, result.replayed ? 200 : 201);
 });

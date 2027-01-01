@@ -2,10 +2,11 @@ const Customer = require("../models/Customer");
 const CustomerAddress = require("../models/CustomerAddress");
 const Order = require("../models/Order");
 const orders = require("../services/order.service");
+const { platformFilter } = require("../constants/platform");
 const { ApiError, handle, ok } = require("../utils/apiError");
 const { esc, parsePagination } = require("../utils/catalogHelpers");
 
-const FIELDS = "customerId name phone email accountStatus lastLoginAt createdAt";
+const FIELDS = "customerId name phone email accountStatus lastLoginAt registeredFrom lastLoginFrom createdAt";
 
 // Counts placed orders only; unpaid online checkouts and cancelled orders are excluded.
 const orderStats = async (ids) => {
@@ -24,6 +25,8 @@ const serialize = (customer, stats) => ({
     email: customer.email,
     accountStatus: customer.accountStatus,
     lastLoginAt: customer.lastLoginAt,
+    registeredFrom: customer.registeredFrom || "app",
+    lastLoginFrom: customer.lastLoginFrom || null,
     createdAt: customer.createdAt,
     totalOrders: stats?.totalOrders || 0,
     totalSpent: Math.round((stats?.totalSpent || 0) * 100) / 100,
@@ -34,6 +37,7 @@ const listCustomers = handle(async (req, res) => {
     const { pageNum, limitNum } = parsePagination(req.query.page, req.query.limit);
     const filter = {};
     if (req.query.status) filter.accountStatus = req.query.status;
+    if (req.query.platform) filter.registeredFrom = platformFilter(req.query.platform);
     const term = String(req.query.search || "").trim();
     if (term) {
         const rx = new RegExp(esc(term), "i");

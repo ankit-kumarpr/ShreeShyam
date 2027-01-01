@@ -1,16 +1,18 @@
 const Order = require("../models/Order");
 const orders = require("../services/order.service");
 const { ApiError, handle, ok } = require("../utils/apiError");
+const { platformFilter } = require("../constants/platform");
 const { esc, parsePagination } = require("../utils/catalogHelpers");
 
 const view = ({ order, payment }) => orders.serializeOrder(order, payment, { admin: true });
 
 const listOrders = handle(async (req, res) => {
     const { pageNum, limitNum } = parsePagination(req.query.page, req.query.limit);
-    const { orderStatus, paymentStatus, paymentMethod, search, from, to } = req.query;
+    const { orderStatus, paymentStatus, paymentMethod, platform, search, from, to } = req.query;
     const base = {};
     if (paymentStatus) base.paymentStatus = paymentStatus;
     if (paymentMethod) base.paymentMethod = paymentMethod;
+    if (platform) base.placedFrom = platformFilter(platform);
     if (from || to) {
         base.createdAt = {};
         if (from) base.createdAt.$gte = new Date(from);

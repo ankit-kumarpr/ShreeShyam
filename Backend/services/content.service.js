@@ -2,7 +2,7 @@ const CompanyProfile = require("../models/CompanyProfile");
 const AppPage = require("../models/AppPage");
 const Faq = require("../models/Faq");
 
-const PAGE_SLUGS = ["about", "terms", "privacy", "help"];
+const PAGE_SLUGS = ["about", "terms", "privacy", "refund", "shipping", "help"];
 
 const DEFAULT_COMPANY = {
     key: "default",
@@ -33,6 +33,34 @@ const DEFAULT_PAGES = {
         slug: "privacy",
         title: "Privacy Policy",
         body: "Shree Shyam Traders collects account, address and order information only to fulfil grocery deliveries, process payments and improve your shopping experience. We do not sell personal data. You can request account updates or deletion through Help & Support.",
+    },
+    refund: {
+        slug: "refund",
+        title: "Refund Policy",
+        body: [
+            "## Cancellations",
+            "You can cancel an order from the order details page until it has been packed.",
+            "",
+            "## Refunds",
+            "When a paid online order is cancelled, the amount is refunded to the original payment method. Cash on Delivery orders cancelled before delivery are not charged.",
+            "",
+            "## Missing or damaged items",
+            "Contact our support team with your order number and we will help you.",
+        ].join("\n"),
+    },
+    shipping: {
+        slug: "shipping",
+        title: "Shipping Policy",
+        body: [
+            "## Delivery area",
+            "We deliver within our service areas. Availability and stock depend on your delivery address and are checked at checkout.",
+            "",
+            "## Delivery charges",
+            "Any delivery or handling charges are shown at checkout before you place your order.",
+            "",
+            "## Tracking your order",
+            "You can follow each step of your order on the order details page. When your order is out for delivery, share the delivery code shown there with the delivery partner.",
+        ].join("\n"),
     },
     help: {
         slug: "help",

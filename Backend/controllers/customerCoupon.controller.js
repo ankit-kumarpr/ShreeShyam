@@ -2,6 +2,7 @@ const Coupon = require("../models/Coupon");
 const Order = require("../models/Order");
 const CustomerCart = require("../models/CustomerCart");
 const pricing = require("../services/pricing.service");
+const { platformOf } = require("../constants/platform");
 const { handle, ok } = require("../utils/apiError");
 
 const listCoupons = handle(async (req, res) => {
@@ -24,7 +25,7 @@ const validateCoupon = handle(async (req, res) => {
     const held = await Order.find({ customerId: req.customer._id, orderStatus: "PENDING", inventoryState: "DEDUCTED" })
         .select("items coupon")
         .lean();
-    const quote = await pricing.buildQuote({ cart, customerId: req.customer._id, couponCode: req.body.code, held });
+    const quote = await pricing.buildQuote({ cart, customerId: req.customer._id, couponCode: req.body.code, held, platform: platformOf(req) });
     ok(res, "Coupon applied", { coupon: pricing.serializeCoupon(quote.coupon), pricing: quote.pricing });
 });
 

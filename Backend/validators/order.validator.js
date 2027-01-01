@@ -1,6 +1,8 @@
 const { body, param, query } = require("express-validator");
 const { ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS } = require("../constants/order");
 
+const { PLATFORMS } = require("../constants/platform");
+
 const orderIdValidator = [param("orderId").isMongoId().withMessage("Invalid order ID")];
 
 const couponRule = () =>
@@ -49,6 +51,7 @@ const listValidator = [
     query("orderStatus").optional({ values: "falsy" }).isIn(ORDER_STATUSES).withMessage("Invalid order status"),
     query("paymentStatus").optional({ values: "falsy" }).isIn(PAYMENT_STATUSES).withMessage("Invalid payment status"),
     query("paymentMethod").optional({ values: "falsy" }).isIn(PAYMENT_METHODS).withMessage("Invalid payment method"),
+    query("platform").optional({ values: "falsy" }).isIn(PLATFORMS).withMessage("Invalid platform"),
     query("search").optional().isString().isLength({ max: 100 }).withMessage("Search is too long"),
     query("from").optional({ values: "falsy" }).isISO8601().withMessage("Invalid from date"),
     query("to").optional({ values: "falsy" }).isISO8601().withMessage("Invalid to date"),

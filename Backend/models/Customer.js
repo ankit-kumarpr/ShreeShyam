@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { PLATFORMS } = require("../constants/platform");
 
 const CUSTOMER_STATUSES = ["PENDING", "ACTIVE", "INACTIVE", "BLOCKED"];
 
@@ -15,6 +16,9 @@ const customerSchema = new mongoose.Schema(
         setupTokenExpiresAt: { type: Date, default: null, select: false },
         refreshTokenHash: { type: String, default: null, select: false },
         lastLoginAt: { type: Date, default: null },
+        // Customers created before this field existed all came from the app.
+        registeredFrom: { type: String, enum: PLATFORMS, default: "app" },
+        lastLoginFrom: { type: String, enum: [...PLATFORMS, null], default: null },
         avatar: { type: String, default: null },
         avatarPublicId: { type: String, default: null },
     },

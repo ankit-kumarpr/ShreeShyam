@@ -6,6 +6,7 @@ const { chargesFor, toPaise, toRupees } = require("../services/pricing.service")
 const { isId, primaryImage, loadCatalog, inspectLine, limitIssue } = require("../utils/customerCatalog");
 const { overlayWarehouseStock } = require("../services/stock.service");
 const { resolveWarehouse } = require("../services/fulfillment.service");
+const { platformOf } = require("../constants/platform");
 
 const MAX_LINES = 100;
 
@@ -51,12 +52,21 @@ const mutateCart = async (customer, change) => {
     throw new CartError(409, "Your cart was updated elsewhere. Please try again.", "CART_CONFLICT");
 };
 
-const locationOf = (req) => ({ lat: req.query.lat ?? req.body?.lat, lng: req.query.lng ?? req.body?.lng });
+const locationOf = (req) => ({ lat: req.query.lat ?? req.body?.lat, lng: req.query.lng ?? req.body?.lng, platform: platformOf(req) });
+
+// Website shoppers may fill the cart before choosing a deliverable location, so it
+// falls back to total stock. Checkout still enforces the serving warehouse's stock.
+const applyStock = async (catalog, location) => {
+    if (location.platform === "website") {
+        const area = await resolveWarehouse(location.lat, location.lng);
+        if (area.enabled && !area.deliverable) return area;
+    }
+    return overlayWarehouseStock(catalog.variants, location);
+};
 
 const serializeCart = async (cart, location = {}) => {
-    const catalog = await loadCatalog(cart.items.map((i) => i.product), cart.items.map((i) => i.variant));
-    const fulfillment = await resolveWarehouse(location.lat, location.lng);
-    await overlayWarehouseStock(catalog.variants, location);
+    const catalog = await loadCatalog(cart.items.map((i) => i.product), cart.items.map((i) => i.variant), location.platform);
+    const fulfillment = await applyStock(catalog, location);
     if (cart.items.length) {
         // Stock reserved by this customer's own unpaid order is still theirs to buy.
         const held = await Order.find({ customerId: cart.customer, orderStatus: "PENDING", inventoryState: "DEDUCTED" })
@@ -154,8 +164,8 @@ const respond = async (res, cart, message, extra = {}, status = 200, location = 
     res.status(status).json({ success: true, message, data: { ...(await serializeCart(cart, location)), ...extra } });
 
 const requireLine = async (productId, variantId, location = {}) => {
-    const catalog = await loadCatalog([productId], [variantId]);
-    await overlayWarehouseStock(catalog.variants, location);
+    const catalog = await loadCatalog([productId], [variantId], location.platform);
+    await applyStock(catalog, location);
     const line = inspectLine(catalog, productId, variantId);
     if (line.issue) {
         const status = line.issue.code.endsWith("NOT_FOUND") ? 404 : 409;
@@ -246,7 +256,7 @@ const mergeCart = handle(async (req, res) => {
     }
 
     const lines = [...grouped.values()];
-    const catalog = await loadCatalog(lines.map((l) => l.productId), lines.map((l) => l.variantId));
+    const catalog = await loadCatalog(lines.map((l) => l.productId), lines.map((l) => l.variantId), platformOf(req));
 
     const { cart, meta } = await mutateCart(req.customer._id, (items, current) => {
         const summary = { added: 0, combined: 0, adjusted: [], skipped: [...skipped], alreadyApplied: false };

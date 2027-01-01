@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 const appPageSchema = new mongoose.Schema(
     {
-        slug: { type: String, required: true, unique: true, enum: ["about", "terms", "privacy", "help"] },
+        slug: { type: String, required: true, unique: true, enum: ["about", "terms", "privacy", "refund", "shipping", "help"] },
         title: { type: String, required: true, trim: true },
         tagline: { type: String, default: "", trim: true },
         body: { type: String, default: "", trim: true },

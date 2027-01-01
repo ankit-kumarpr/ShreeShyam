@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const cloudinary = require("cloudinary").v2;
 const Customer = require("../models/Customer");
 const Counter = require("../models/Counter");
+const { platformOf } = require("../constants/platform");
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require("../utils/tokenUtils");
 
 const ROLE = "CUSTOMER";
@@ -34,12 +35,12 @@ const newSetupToken = () => {
     return { token, hash: sha256(token), expiresAt: new Date(Date.now() + SETUP_TTL_MS) };
 };
 
-const issueSession = async (customer) => {
+const issueSession = async (customer, platform) => {
     const accessToken = generateAccessToken(customer._id, ROLE);
     const refreshToken = generateRefreshToken(customer._id, ROLE, crypto.randomBytes(12).toString("hex"));
     await Customer.updateOne(
         { _id: customer._id },
-        { refreshTokenHash: sha256(refreshToken), lastLoginAt: new Date() }
+        { refreshTokenHash: sha256(refreshToken), lastLoginAt: new Date(), lastLoginFrom: platform }
     );
     return { accessToken, refreshToken, customer: customer.toProfile() };
 };
@@ -84,6 +85,7 @@ const registerCustomer = async (req, res, next) => {
                 phone,
                 email,
                 accountStatus: "PENDING",
+                registeredFrom: platformOf(req),
                 setupTokenHash: setup.hash,
                 setupTokenExpiresAt: setup.expiresAt,
             });
@@ -153,7 +155,7 @@ const loginCustomer = async (req, res, next) => {
             return fail(res, 403, "Your account is not active. Please contact support.", "ACCOUNT_INACTIVE");
         }
 
-        res.json({ success: true, message: "Login successful", data: await issueSession(customer) });
+        res.json({ success: true, message: "Login successful", data: await issueSession(customer, platformOf(req)) });
     } catch (error) { next(error); }
 };
 

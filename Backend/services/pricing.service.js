@@ -77,10 +77,11 @@ const chargesFor = (itemsPaise, config) => {
 };
 
 // Builds the authoritative quote from the stored cart. Amounts are computed in paise.
-const buildQuote = async ({ cart, customerId, couponCode, session = null, held = [], lat, lng }) => {
+const buildQuote = async ({ cart, customerId, couponCode, session = null, held = [], lat, lng, platform = "app" }) => {
     if (!cart || !cart.items.length) throw new ApiError(400, "Your cart is empty", "EMPTY_CART");
     const config = checkoutConfig();
     const catalog = await loadCatalogInSession(cart.items, session);
+    catalog.platform = platform;
     const fulfillment = await requireDelivery(lat, lng);
     await overlayWarehouseStock(catalog.variants, { lat, lng, warehouseId: fulfillment.warehouse?.id || null, session });
     for (const order of held) {

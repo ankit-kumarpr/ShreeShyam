@@ -153,6 +153,7 @@ const serializeOrder = (order, payment, { admin = false } = {}) => {
         return {
             ...data,
             customerId: order.customerId,
+            placedFrom: order.placedFrom || "app",
             customer: order.customer,
             razorpayOrderId: order.razorpayOrderId,
             inventoryState: order.inventoryState,
@@ -186,7 +187,7 @@ const serializeSummary = (order, { admin = false } = {}) => ({
     orderStatus: order.orderStatus,
     createdAt: order.createdAt,
     ...(admin
-        ? { customer: order.customer, customerId: order.customerId }
+        ? { customer: order.customer, customerId: order.customerId, placedFrom: order.placedFrom || "app" }
         : {
               canRetryPayment: canRetryPayment(order),
               deliveryCode: order.orderStatus === "OUT_FOR_DELIVERY" ? order.deliveryCode || null : null,
@@ -220,7 +221,7 @@ const loadCustomerOrder = async (customerId, orderId) => {
 
 const ensureDeliveryCodes = async (orders) => Promise.all(orders.map((order) => ensureDeliveryCode(order)));
 
-const previewCheckout = async (customer, couponCode, addressId) => {
+const previewCheckout = async (customer, couponCode, addressId, platform = "app") => {
     const cart = await CustomerCart.findOne({ customer: customer._id }).lean();
     const address = addressId
         ? await CustomerAddress.findOne({ _id: addressId, customer: customer._id }).lean()
@@ -234,6 +235,7 @@ const previewCheckout = async (customer, couponCode, addressId) => {
         customerId: customer._id,
         couponCode,
         held,
+        platform,
         lat: address?.latitude,
         lng: address?.longitude,
     });
@@ -399,7 +401,7 @@ const settlePreviousPending = async (customerId, idempotencyKey) => {
 };
 
 const createCheckout = async (customer, input) => {
-    const { addressId, paymentMethod, idempotencyKey, expectedGrandTotal } = input;
+    const { addressId, paymentMethod, idempotencyKey, expectedGrandTotal, platform = "app" } = input;
     const couponCode = input.couponCode ? String(input.couponCode).trim().toUpperCase() : "";
     const customerId = customer._id;
     const requestHash = hashRequest({ addressId, paymentMethod, couponCode });
@@ -439,6 +441,7 @@ const createCheckout = async (customer, input) => {
                 customerId,
                 couponCode,
                 session,
+                platform,
                 lat: address.latitude,
                 lng: address.longitude,
             });
@@ -482,6 +485,7 @@ const createCheckout = async (customer, input) => {
                         taxInclusive: p.taxInclusive,
                         grandTotal: p.grandTotal,
                         coupon: quote.coupon ? { couponId: quote.coupon._id, code: quote.coupon.code, title: quote.coupon.title } : null,
+                        placedFrom: platform,
                         paymentMethod,
                         paymentStatus: "PENDING",
                         orderStatus: cod ? "CONFIRMED" : "PENDING",

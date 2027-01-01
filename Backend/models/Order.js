@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS } = require("../constants/order");
+const { PLATFORMS } = require("../constants/platform");
 const { addressFields } = require("./CustomerAddress");
 
 const { ObjectId } = mongoose.Schema.Types;
@@ -89,6 +90,7 @@ const orderSchema = new mongoose.Schema(
             default: null,
         },
 
+        placedFrom: { type: String, enum: PLATFORMS, default: "app", immutable: true },
         paymentMethod: { type: String, enum: PAYMENT_METHODS, required: true, immutable: true },
         paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "PENDING" },
         orderStatus: { type: String, enum: ORDER_STATUSES, default: "PENDING" },
